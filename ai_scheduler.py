@@ -109,13 +109,8 @@ class Scheduler:
         # 在结果字典中添加用户字段
         result["用户名"] = user
         # 加锁并且添加任务记录
-        Scheduler.lock.acquire()
-        try:
+        with Scheduler.lock: # 利用with实现自动加锁解锁
             Scheduler.records.append(result)
-        except Exception as e:
-            print(f"任务执行异常：{e}")
-        finally:
-            Scheduler.lock.release()
 
     # 静态方法：串行执行全部任务
     # 参数，一个列表，列表内全是元组，每个元组都是一个任务（用户名，任务描述，模型实例）
@@ -178,7 +173,7 @@ class Scheduler:
     @staticmethod
     def write_performance_report(now_time, serial_total, concurrent_total, save_time, speedup):
         # 以追加写入模式打开report.txt，不存在则自动创建
-        with open("report.txt", "a", encoding="utf-8") as f:
+        with open(".\\report.txt", "a", encoding="utf-8") as f:
             f.write("\n================性能对比报表===============\n")
             f.write(f"当前系统时间：{now_time}\n")
             f.write(f"串行全局总耗时：{serial_total:.2f} 秒\n")
@@ -211,16 +206,6 @@ def main():
         ("小陈", "生成短视频配音", audio_model),
         ("小吴", "制作歌曲人声", audio_model)
     ]
-
-    # 执行单次任务
-    print("======单次任务运行结果=====")
-    Scheduler.clear_records()
-    # 调用调度器的单次执行方法
-    Scheduler._run_one(*tasks[0]) # 先传入列表中的第一个元素（元组），然后用*传入元组中的所有元素。*是用来解包元组的
-    Scheduler._run_one(*tasks[3])
-    Scheduler._run_one(*tasks[6])
-    Scheduler.report()
-
     # 串行执行所有任务
     print("======串行执行所有任务=====")
     Scheduler.clear_records()
